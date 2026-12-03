@@ -1,0 +1,16 @@
+# Secretos y entorno
+.env
+.env.*
+*.pem
+*.key
+.htpasswd
+# Proyectos y exportaciones (contienen contenido del curso)
+*.itv.json
+*.zip
+*.rar
+# Sistema / editor
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
+*.bak

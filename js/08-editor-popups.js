@@ -106,7 +106,7 @@ function elPanel(p,key){
     var h='<details data-sec="'+(key||'el')+'"'+(secOpen[key||'el']?' open':'')+' style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Elementos sobre el slide</summary>'+
         '<p class="hint">Se muestran al hacer clic en la zona. Añade formas, líneas o textos y arrástralos directamente en la imagen (Supr los elimina). Con una recta seleccionada: Shift la endereza (pasos de 45°) y un toque de Ctrl la fija y empieza otra recta desde su extremo.</p>'+
         '<div class="btnrow"><button data-act="el-add" data-t="ell">◯ Círculo</button><button data-act="el-add" data-t="dot">● Punto</button><button data-act="el-add" data-t="rect">▭ Rectángulo</button><button data-act="el-add" data-t="line">╱ Línea</button><button data-act="el-add" data-t="text">T Texto</button></div>';
-    if(els.length)h+='<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">'+els.map(function(x,i){return '<button class="chip'+(x.id===selEl?' on':'')+'" data-act="el-sel" data-id="'+x.id+'">'+(i+1)+' · '+EL_NAMES[x.t]+'</button>';}).join('')+'</div>';
+    if(els.length)h+='<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">'+els.map(function(x,i){return '<button class="chip'+(x.id===selEl?' on':'')+'" data-act="el-sel" data-id="'+esc(x.id)+'">'+(i+1)+' · '+EL_NAMES[x.t]+'</button>';}).join('')+'</div>';
     if(e){
         if(e.t==='text'){
             h+='<label>Texto<textarea data-el="txt" rows="3">'+esc(e.txt)+'</textarea></label>'+
@@ -224,7 +224,7 @@ document.querySelector('#popEd .btnrow').addEventListener('click',function(e){
 });
 async function addPopupImages(files){
     if(!peP)return;
-    var list=Array.prototype.filter.call(files,function(f){return f.type.indexOf('image/')===0;});
+    var list=Array.prototype.filter.call(files,function(f){return f.type.indexOf('image/')===0&&f.type!=='image/svg+xml';});
     if(!list.length)return;
     try{
         busy('Preparando imagen…');

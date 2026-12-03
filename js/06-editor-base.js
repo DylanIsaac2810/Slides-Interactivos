@@ -45,6 +45,13 @@ function revokeBlobs(proj){
 function readDataURL(file){
     return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=rej;r.readAsDataURL(file);});
 }
+async function checkImageFile(file){
+    if(file.size>LIM.img)throw new Error('«'+file.name+'» pesa más de '+Math.round(LIM.img/1048576)+' MB.');
+    var t=await sniffFile(file);
+    if(!t||t==='pdf')throw new Error('«'+file.name+'»: formato no permitido. Usa PNG, JPG, GIF o WebP (no se aceptan SVG).');
+    return t;
+}
+function fixDataMime(d,t){return 'data:image/'+t+';base64,'+d.slice(d.indexOf(',')+1);}
 function imgSize(url){
     return new Promise(function(res){var i=new Image();i.onload=function(){res({w:i.naturalWidth||1000,h:i.naturalHeight||700});};i.onerror=function(){res({w:1000,h:700});};i.src=url;});
 }
@@ -54,7 +61,8 @@ function loadImg(url){
 /* Imágenes de pop-ups: si son muy grandes se reducen a 1600 px para no inflar el ZIP ni el proyecto */
 var POP_MAX=1600;
 async function prepPopupImage(file){
-    var data=await readDataURL(file), mime=file.type||dataMime(data), img=await loadImg(data);
+    var t=await checkImageFile(file);
+    var data=fixDataMime(await readDataURL(file),t), mime='image/'+t, img=await loadImg(data);
     var w=img.naturalWidth||800, h=img.naturalHeight||600;
     if(/gif|svg/.test(mime)||Math.max(w,h)<=POP_MAX) return {mime:mime,data:data,w:w,h:h};
     var k=POP_MAX/Math.max(w,h), nw=Math.round(w*k), nh=Math.round(h*k);
@@ -74,17 +82,18 @@ async function addScreenFromData(name,data){
 }
 function busy(msg){ if(msg){$('#busyMsg').textContent=msg;$('#busy').hidden=false;} else $('#busy').hidden=true; }
 
+/* pdf.js 4.x o posterior (módulo ES). Se carga SOLO desde la copia local vendor/pdfjs/
+   (pdf.min.mjs y pdf.worker.min.mjs; ver vendor/pdfjs/LEEME.txt). No depende de ningún CDN. */
+var PDFJS_LOCAL='vendor/pdfjs/';
 function loadPdfJs(){
     if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-    return new Promise(function(res,rej){
-        var s=document.createElement('script');
-        s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-        s.onload=function(){
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            res(window.pdfjsLib);
-        };
-        s.onerror=function(){rej(new Error('Para leer PDF se necesita internet la primera vez. Alternativa: guarda el PDF como imagen PNG/JPG.'));};
-        document.head.appendChild(s);
+    var base=new URL(PDFJS_LOCAL,document.baseURI).href;
+    return import(base+'pdf.min.mjs').then(function(m){
+        m.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';
+        window.pdfjsLib=m;
+        return m;
+    }).catch(function(){
+        throw new Error('No se pudo cargar pdf.js. Copia pdf.min.mjs y pdf.worker.min.mjs a vendor/pdfjs/ y abre el editor desde un servidor (http://localhost o https://), no con doble clic. Alternativa: guarda el PDF como imágenes PNG o JPG.');
     });
 }
 function parseRange(str,n){
@@ -102,7 +111,11 @@ function parseRange(str,n){
 async function addPdf(file){
     busy('Leyendo PDF…');
     var lib=await loadPdfJs();
-    var doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+    if(file.size>LIM.pdf){busy(null);throw new Error('El PDF pesa más de '+Math.round(LIM.pdf/1048576)+' MB.');}
+    /* isEvalSupported:false y enableXfa:false: mitigación de la vulnerabilidad CVE-2024-4367 de pdf.js */
+    var doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;
+    if(doc.numPages>LIM.pages){busy(null);throw new Error('El PDF tiene '+doc.numPages+' páginas; el máximo permitido es '+LIM.pages+'.');}
+    if(P.screens.length+doc.numPages>LIM.screens){busy(null);throw new Error('Se superaría el máximo de '+LIM.screens+' pantallas por proyecto.');}
     busy(null);
     var pages=[];
     for(var pg=1;pg<=doc.numPages;pg++)pages.push(pg);
@@ -111,7 +124,7 @@ async function addPdf(file){
         busy('Convirtiendo página '+pages[k]+' ('+(k+1)+' de '+pages.length+')…');
         var page=await doc.getPage(pages[k]);
         var v1=page.getViewport({scale:1});
-        var scale=Math.min(3,1600/v1.width);
+        var scale=Math.min(3,1600/v1.width,4000/v1.height);
         var vp=page.getViewport({scale:scale});
         var cv=document.createElement('canvas');
         cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
@@ -125,8 +138,14 @@ async function handleFiles(list){
     try{
         for(var i=0;i<files.length;i++){
             var f=files[i];
-            if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)) await addPdf(f);
-            else if(f.type.indexOf('image/')===0) await addScreenFromData(f.name.replace(/\.[^.]+$/,''),await readDataURL(f));
+            var t=await sniffFile(f);
+            if(t==='pdf') await addPdf(f);
+            else if(t){
+                if(P.screens.length>=LIM.screens)throw new Error('Se alcanzó el máximo de '+LIM.screens+' pantallas por proyecto.');
+                await checkImageFile(f);
+                await addScreenFromData(f.name.replace(/\.[^.]+$/,''),fixDataMime(await readDataURL(f),t));
+            }
+            else throw new Error('«'+f.name+'»: formato no permitido. Usa PDF, PNG, JPG, GIF o WebP (no se aceptan SVG).');
         }
     }catch(err){busy(null);alert(err.message||err);}
     busy(null);
@@ -136,7 +155,7 @@ async function handleFiles(list){
 /* ----- Render: pantallas ----- */
 function renderScreens(){
     $('#screenList').innerHTML=P.screens.map(function(s,i){
-        return '<li class="'+(s.id===cur?'on':'')+'" data-id="'+s.id+'"><img src="'+s.blob+'" alt="">'+
+        return '<li class="'+(s.id===cur?'on':'')+'" data-id="'+esc(s.id)+'"><img src="'+s.blob+'" alt="">'+
             '<div><input class="nm" data-sname value="'+esc(s.name)+'" aria-label="Nombre de la pantalla"><small>'+(i===0?'Principal':'Pantalla '+(i+1))+' · '+s.hotspots.length+' zona(s)</small></div>'+
             '<div class="mv"><button data-mv="-1" title="Subir">↑</button><button data-mv="1" title="Bajar">↓</button><button data-rm class="danger" title="Quitar">✕</button></div></li>';
     }).join('')||'<li class="empty">Aún no hay imágenes</li>';

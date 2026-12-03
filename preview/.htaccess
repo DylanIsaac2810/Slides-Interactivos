@@ -1,0 +1,6 @@
+# La vista previa corre en un iframe con sandbox (origen opaco): necesita su propia CSP
+# y que sus archivos puedan cargarse desde ese origen.
+<IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    Header always unset Cross-Origin-Resource-Policy
+</IfModule>

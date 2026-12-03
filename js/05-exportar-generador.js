@@ -18,7 +18,6 @@ function buildData(P,paths,imgSrc){
                     if(p.hv){o.hv=p.hv;o.hc=p.hc||'#7fa9d6';}
                     var vsd=visFor(p); if(vsd)o.vs=vsd;
                     if(p.action==='goto'){ o.target=p.target; o.label='Ir a: '+nameOf(p.target); }
-                    else if(p.action==='link'){ o.url=p.url; o.label='Abrir enlace'; }
                     else if(p.action==='close'){ o.label='Cerrar interactivo'; }
                     else if(p.action==='float'){
                         var fq=p.fl||{x:5,y:5,w:34};
@@ -49,7 +48,7 @@ function genJS(P,paths,imgSrc){
 function genHTML(P){
     return '<!DOCTYPE html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'+
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'+
-        '<title>'+P.title.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];})+'</title>\n'+
+        '<meta name="referrer" content="strict-origin-when-cross-origin">\n<title>'+P.title.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];})+'</title>\n'+
         '<link rel="stylesheet" href="style.css">\n</head>\n<body style="margin:0;background:transparent">\n'+
         '<div class="itv" id="itv"></div>\n<script src="script.js"><\/script>\n</body>\n</html>\n';
 }
@@ -79,8 +78,8 @@ function buildFiles(P){
     ].concat(files);
 }
 function buildPreviewHTML(P){
-    var paths=P.screens.map(function(s){return s.blob;});
-    var js=genJS(P,paths,function(b){return b.blob;}).replace(/<\/script/gi,'<\\/script');
+    var paths=P.screens.map(function(s){return s.data;});
+    var js=genJS(P,paths,function(b){return b.data;}).replace(/<\/script/gi,'<\\/script');
     return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
         '<style>'+EXPORT_CSS+'</style></head><body style="margin:0"><div class="itv" id="itv"></div><script>'+js+'<\/script></body></html>';
 }

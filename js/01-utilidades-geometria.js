@@ -57,3 +57,28 @@ function clipFor(p){
     } else pts=regularPts(p.n,p.rot);
     return 'polygon('+pts.map(function(q){return round2(q[0])+'% '+round2(q[1])+'%';}).join(',')+')';
 }
+
+/* ---------- Seguridad: límites, ids limpios y tipo real de archivo ---------- */
+var LIM={img:25*1048576,pdf:60*1048576,json:250*1048576,pages:60,screens:150,hot:300,els:200,blocks:60,text:20000,name:200};
+/* Los ids solo pueden tener letras, números, guion y guion bajo (se usan dentro de atributos HTML) */
+function cleanId(v){return String(v==null?'':v).replace(/[^A-Za-z0-9_-]/g,'').slice(0,64);}
+/* Tipo real según los primeros bytes (no se confía en la extensión ni en el tipo que declara el navegador) */
+function sniffType(b){
+    if(b.length>=8&&b[0]===0x89&&b[1]===0x50&&b[2]===0x4E&&b[3]===0x47)return 'png';
+    if(b.length>=3&&b[0]===0xFF&&b[1]===0xD8&&b[2]===0xFF)return 'jpeg';
+    if(b.length>=6&&b[0]===0x47&&b[1]===0x49&&b[2]===0x46&&b[3]===0x38)return 'gif';
+    if(b.length>=12&&b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50)return 'webp';
+    if(b.length>=5&&b[0]===0x25&&b[1]===0x50&&b[2]===0x44&&b[3]===0x46&&b[4]===0x2D)return 'pdf';
+    return '';
+}
+function sniffFile(file){return file.slice(0,16).arrayBuffer().then(function(a){return sniffType(new Uint8Array(a));});}
+/* Imagen incrustada (data URL) válida: solo PNG/JPG/GIF/WebP, con firma correcta y tamaño razonable (SVG no) */
+function okImageData(d){
+    if(typeof d!=='string'||d.length>LIM.img*1.4)return false;
+    var m=/^data:image\/(png|jpe?g|gif|webp);base64,/i.exec(d); if(!m)return false;
+    try{
+        var h=atob(d.slice(m[0].length,m[0].length+24)), u=new Uint8Array(h.length);
+        for(var i=0;i<h.length;i++)u[i]=h.charCodeAt(i);
+        var t=sniffType(u); return !!t&&t!=='pdf';
+    }catch(e){return false;}
+}

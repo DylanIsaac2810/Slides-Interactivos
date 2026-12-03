@@ -1,0 +1,19 @@
+Copia local de pdf.js 4.x o posterior (módulo ES)
+
+Qué va aquí: pdf.min.mjs y pdf.worker.min.mjs (y el archivo LICENSE de pdf.js, Apache-2.0).
+El editor los carga solo desde esta carpeta; no usa ningún CDN.
+
+1. Con Node instalado, desde una carpeta temporal:
+     npm pack pdfjs-dist
+     tar -xf pdfjs-dist-*.tgz
+   Revisa package/package.json: la versión debe ser 4.2.67 o mayor (la 4.2.67 corrige la vulnerabilidad CVE-2024-4367).
+2. Copia a esta carpeta:
+     package/build/pdf.min.mjs
+     package/build/pdf.worker.min.mjs
+     package/LICENSE
+3. Abre el editor desde un servidor (http://localhost:8000 o tu dominio), NO con doble clic:
+   los módulos no se cargan desde file://.
+4. Prueba subiendo un PDF. En F12 > Red deben verse los dos archivos desde tu propio sitio.
+   Si la consola menciona WebAssembly, añade 'wasm-unsafe-eval' a script-src en js/00-csp.js,
+   .htaccess y servidor/nginx-editor.conf.
+5. Al actualizar pdf.js en el futuro, repite estos pasos y actualiza docs/LICENCIAS-TERCEROS.md.

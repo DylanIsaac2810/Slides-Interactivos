@@ -16,7 +16,6 @@ como un ZIP listo para usarse en Moodle.
   resultado es responsivo.
 - Acciones de cada zona:
     - Ir a otra pantalla.
-    - Abrir un enlace.
     - Cerrar el interactivo.
     - Ventana emergente (pop-up) con texto, imágenes y figuras.
     - Elemento flotante sobre el slide, sin oscurecer ni bloquear el resto.
@@ -106,7 +105,6 @@ Recomendaciones para producción:
 - Usar HTTPS y redirigir desde HTTP.
 - Subir pdf.js a tu propio servidor con una versión corregida. La 3.11.174 está
   afectada por la vulnerabilidad CVE-2024-4367 (corregida en la 4.2.67).
-- Validar que los enlaces de las zonas usen solo `http://` o `https://`.
 - Añadir cabeceras de seguridad (CSP, `X-Content-Type-Options`, HSTS, etc.).
 - Desactivar el listado de carpetas y no dejar respaldos en el servidor.
 - En equipos compartidos, descartar el autoguardado al terminar.
@@ -128,3 +126,15 @@ abrirlo, el editor valida y limpia el contenido antes de usarlo.
 ## Créditos
 
 Escuela Superior de Turismo, Instituto Politécnico Nacional (IPN).
+
+## Seguridad
+
+Antes de publicar en la web: `node scripts/verificar-seguridad.js` y la lista de `docs/DESPLIEGUE-SEGURO.md`.
+
+- `js/00-csp.js`: política de contenido de respaldo del editor.
+- `preview/`: vista previa aislada (iframe con `sandbox`). Por http(s) usa `preview/preview.html`; abriendo `editor.html` desde el disco (file://) usa `srcdoc` con la misma CSP.
+- `vendor/pdfjs/`: copia local opcional de pdf.js.
+- `servidor/`, `.htaccess`: cabeceras y reglas de servidor (Apache y Nginx).
+- `SECURITY.md`, `docs/`: política, despliegue seguro, incidentes, privacidad y licencias.
+- Límites de importación (en `js/01-utilidades-geometria.js`, constante `LIM`): imágenes 25 MB, PDF 60 MB y 60 páginas, proyecto 250 MB.
+- El ZIP exportado incluye también el `.itv.json` del proyecto.

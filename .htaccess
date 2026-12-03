@@ -1,0 +1,50 @@
+# ==========================================================================
+#  Generador de interactivos · ESTur IPN  —  Apache (mod_headers, mod_rewrite)
+#  Copia este archivo en la raíz del sitio del EDITOR. Los interactivos
+#  publicados deben vivir en OTRO dominio (ver servidor/interactivos.htaccess).
+# ==========================================================================
+Options -Indexes -MultiViews
+ServerSignature Off
+
+# --- Forzar HTTPS y bloquear ocultos (.git, .env, etc.; se permite .well-known) ---
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    RewriteRule "(^|/)\.(?!well-known)" - [F,L]
+</IfModule>
+
+# --- Archivos que nunca deben publicarse ---
+<FilesMatch "(?i)(\.(md|bak|orig|old|log|sql|sh|zip|rar|7z|tar|gz|yml|yaml)|\.itv\.json|~)$">
+    Require all denied
+</FilesMatch>
+
+# --- Cabeceras de seguridad ---
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    # Cuando todo funcione bien, puedes añadir "; preload" y registrar el dominio en hstspreload.org
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set Cross-Origin-Resource-Policy "same-origin"
+    Header always set X-Robots-Tag "noindex, nofollow"
+    # CORS: no se envía ninguna cabecera Access-Control-* (nadie externo puede leer el editor por script)
+</IfModule>
+
+# --- Control de acceso al editor (recomendado: solo docentes) ---
+# Opción simple con usuario y contraseña. Crea el archivo con:  htpasswd -c /ruta/FUERA/del/sitio/.htpasswd usuario
+# AuthType Basic
+# AuthName "Generador de interactivos · acceso docente"
+# AuthUserFile /ruta/FUERA/del/sitio/.htpasswd
+# Require valid-user
+# (Mejor aún: SSO institucional o proxy con autenticación.)
+
+# --- Límite de subida (el editor trabaja en el navegador; esto es por si se añade un servicio de subida) ---
+# LimitRequestBody 104857600
+
+# Limitación de peticiones (rate limiting): en Apache requiere mod_evasive o mod_security / un CDN o WAF.
+# Mira docs/DESPLIEGUE-SEGURO.md

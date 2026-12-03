@@ -62,7 +62,7 @@ function renderStage(){
     }
     var st=$('#stage');
     if(!st||st.dataset.sid!==s.id){
-        wrap.innerHTML='<div class="stage" id="stage" data-sid="'+s.id+'"><img src="'+s.blob+'" alt=""><div class="layer" id="layer"></div></div>';
+        wrap.innerHTML='<div class="stage" id="stage" data-sid="'+esc(s.id)+'"><img src="'+s.blob+'" alt=""><div class="layer" id="layer"></div></div>';
     }
     $('#stage').classList.toggle('placing',placing);
     $('#stage').classList.toggle('drawing',!!drawing);
@@ -71,7 +71,7 @@ function renderStage(){
 function f2(n){return (+n).toFixed(2);}
 function ptsStr(a){return a.map(function(q){return f2(q[0])+','+f2(q[1]);}).join(' ');}
 function shapeSVG(p,on){
-    var a=' class="shp'+(on?' sel':'')+'" data-id="'+p.id+'"';
+    var a=' class="shp'+(on?' sel':'')+'" data-id="'+esc(p.id)+'"';
     if(p.shape==='ellipse')return '<ellipse'+a+' cx="'+f2(p.x)+'" cy="'+f2(p.y)+'" rx="'+f2(p.w/2)+'" ry="'+f2(p.h/2)+'"/>';
     var A=absPts(p);
     if(A)return '<polygon'+a+' points="'+ptsStr(A)+'"/>';
@@ -127,7 +127,7 @@ function renderHotspots(){
 function renderChips(){
     var s=scr();
     $('#chips').innerHTML=s&&s.hotspots.length?s.hotspots.map(function(p,i){
-        return '<button class="chip'+(p.id===sel?' on':'')+'" data-id="'+p.id+'">'+(i+1)+' · '+shapeName(p.shape).replace(/ \(.*\)/,'')+'</button>';
+        return '<button class="chip'+(p.id===sel?' on':'')+'" data-id="'+esc(p.id)+'">'+(i+1)+' · '+shapeName(p.shape).replace(/ \(.*\)/,'')+'</button>';
     }).join(''):'<span class="hint">Aún no hay zonas. Elige una forma y usa «Colocar zona», o dibuja un polígono libre.</span>';
 }
 $('#chips').addEventListener('click',function(e){
@@ -279,9 +279,7 @@ function renderProps(){
     var others=P.screens.filter(function(x){return x.id!==s.id;});
     var a='';
     if(p.action==='goto'){
-        a=others.length?'<label>Ir a la pantalla<select data-f="target"><option value="">— elegir —</option>'+others.map(function(o){return '<option value="'+o.id+'"'+(p.target===o.id?' selected':'')+'>'+esc(o.name)+'</option>';}).join('')+'</select></label>':'<p class="hint">Primero sube otra imagen para poder navegar hacia ella.</p>';
-    }else if(p.action==='link'){
-        a='<label>Dirección web (URL)<input data-f="url" value="'+esc(p.url)+'" placeholder="https://…"></label>';
+        a=others.length?'<label>Ir a la pantalla<select data-f="target"><option value="">— elegir —</option>'+others.map(function(o){return '<option value="'+esc(o.id)+'"'+(p.target===o.id?' selected':'')+'>'+esc(o.name)+'</option>';}).join('')+'</select></label>':'<p class="hint">Primero sube otra imagen para poder navegar hacia ella.</p>';
     }else if(p.action==='close'){
         a='<p class="hint">Esta zona cerrará el interactivo (ideal para los botones de "Cerrar" que vienen impresos en tus infografías).</p>';
     }else if(p.action==='float'){
@@ -299,7 +297,6 @@ function renderProps(){
         sh+
         '<label>Al hacer clic…<select data-f="action">'+
             '<option value="goto"'+(p.action==='goto'?' selected':'')+'>Ir a otra pantalla</option>'+
-            '<option value="link"'+(p.action==='link'?' selected':'')+'>Abrir un enlace</option>'+
             '<option value="popup"'+(p.action==='popup'?' selected':'')+'>Mostrar un pop-up (texto, imágenes, figuras)</option>'+
             '<option value="float"'+(p.action==='float'?' selected':'')+'>Mostrar elemento flotante sobre el slide</option>'+
             '<option value="close"'+(p.action==='close'?' selected':'')+'>Cerrar interactivo</option>'+

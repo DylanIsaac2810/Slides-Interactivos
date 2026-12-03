@@ -37,7 +37,6 @@ function validate(){
     var issues=[];
     P.screens.forEach(function(s){s.hotspots.forEach(function(p,i){
         if(p.action==='goto'&&!p.target)issues.push(s.name+' · zona '+(i+1)+': no tiene pantalla de destino');
-        if(p.action==='link'&&!p.url)issues.push(s.name+' · zona '+(i+1)+': no tiene URL');
         if((p.action==='popup'&&!popHasContent(p.popup))||(p.action==='float'&&!popHasContent(p.popup)&&!(p.els&&p.els.length)))issues.push(s.name+' · zona '+(i+1)+': el '+(p.action==='float'?'elemento flotante':'pop-up')+' está vacío');
     });});
     if(issues.length)return confirm('Se encontraron avisos:\n\n• '+issues.slice(0,10).join('\n• ')+'\n\n¿Exportar de todos modos?');
@@ -51,11 +50,30 @@ $('#btnExport').onclick=function(){
 };
 $('#btnPreview').onclick=function(){
     if(!P.screens.length){alert('Sube al menos una imagen.');return;}
-    $('#pvFrame').srcdoc=buildPreviewHTML(P);$('#preview').hidden=false;
+    var fr=$('#pvFrame'), html=buildPreviewHTML(P);
+    /* La vista previa corre siempre en un iframe aislado (sandbox, sin acceso al editor):
+       - Servido por http(s): carga preview/preview.html (con su propia CSP) y recibe el HTML por mensaje.
+       - Abierto desde el disco (file://): el navegador no deja que un iframe aislado cargue archivos locales,
+         así que se usa srcdoc con la misma CSP incrustada. */
+    var PV_CSP="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'";
+    if(/^https?:$/.test(location.protocol)){
+        fr.removeAttribute('srcdoc');
+        fr.onload=function(){fr.contentWindow.postMessage({type:'itv-preview',html:html},'*');};
+        fr.src='preview/preview.html';
+    }else{
+        fr.onload=null;
+        fr.removeAttribute('src');
+        fr.srcdoc=html.replace(/<head>/i,'<head><meta http-equiv="Content-Security-Policy" content="'+PV_CSP+'">');
+    }
+    $('#preview').hidden=false;
 };
-$('#pvClose').onclick=function(){$('#preview').hidden=true;$('#pvFrame').srcdoc='';};
+$('#pvClose').onclick=function(){$('#preview').hidden=true;var fr=$('#pvFrame');fr.onload=null;fr.removeAttribute('srcdoc');fr.src='about:blank';};
 $('#pvMobile').onclick=function(){$('#pvFrame').classList.add('mobile');};
 $('#pvDesktop').onclick=function(){$('#pvFrame').classList.remove('mobile');};
+if($('#btnPurge'))$('#btnPurge').onclick=function(){
+    if(!confirm('Se borrará el respaldo automático guardado en este navegador (no afecta a los proyectos que guardaste como archivo). ¿Continuar?'))return;
+    idbDel('autosave');toast('Respaldo local borrado');this.blur();
+};
 
 /* ----- Teclado ----- */
 window.addEventListener('keydown',function(e){

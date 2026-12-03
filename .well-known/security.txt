@@ -1,0 +1,5 @@
+# Completa estos datos antes de publicar (RFC 9116).
+Contact: mailto:seguridad@TU-DOMINIO
+Expires: 2027-11-20T00:00:00Z
+Preferred-Languages: es
+Canonical: https://editor.TU-DOMINIO/.well-known/security.txt

@@ -1,0 +1,28 @@
+# ==========================================================================
+#  Dominio de los INTERACTIVOS PUBLICADOS (distinto al del editor)
+#  Cambia TU-MOODLE.edu.mx por el dominio desde el que Moodle los incrusta.
+# ==========================================================================
+Options -Indexes -MultiViews
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    RewriteRule "(^|/)\.(?!well-known)" - [F,L]
+</IfModule>
+
+<FilesMatch "(?i)(\.(md|bak|orig|old|log|sql|sh|zip|rar|7z|tar|gz|yml|yaml)|\.itv\.json|~)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors https://TU-MOODLE.edu.mx; upgrade-insecure-requests"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    # No se usa X-Frame-Options aquí: frame-ancestors ya limita quién puede incrustar el interactivo.
+</IfModule>

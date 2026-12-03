@@ -3,7 +3,10 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Generador de interactivos para Moodle · ESTur IPN</title>
+        <title>Generador de interactivos - EST IPN/title>
+        <meta name="referrer" content="strict-origin-when-cross-origin">
+        <script src="js/00-csp.js"></script>
+        <link rel="icon" href="data:,">
         <link rel="stylesheet" href="css/editor.css">
     </head>
     <body>
@@ -11,9 +14,11 @@
             <h1>Generador de interactivos <small>Escuela Superior de Turismo · IPN</small></h1>
             <div class="spacer"></div>
             <span id="saveState" class="save-state"></span>
+            <span id="autoState" style="font-size:12px;color:#6b6b6b;margin-left:8px" title="Estado del respaldo automático en este navegador"></span>
             <button id="btnNew" title="Empezar un proyecto vacío">Nuevo</button>
             <button id="btnOpen" title="Abrir un proyecto guardado (Ctrl+O)">📂 Abrir proyecto</button>
             <button id="btnSave" title="Guardar el proyecto para seguir editándolo después (Ctrl+S). Mayús+clic = Guardar como…">💾 Guardar proyecto</button>
+            <button id="btnPurge" title="Borra el respaldo automático guardado en este navegador">🗑 Borrar respaldo local</button>
             <input id="fileProj" type="file" accept=".json,application/json" hidden>
             <button id="btnPreview">▶ Vista previa</button>
             <button id="btnExport" class="primary">⬇ Exportar ZIP</button>
@@ -28,7 +33,7 @@
         <div class="app">
             <aside class="left">
                 <h2>1 · Fondos</h2>
-                <button id="btnAddImg" class="primary" style="width:100%">+ Subir imagen o PDF</button>
+                <button id="btnAddImg" class="primary" style="width:100%">+ Subir PDF</button>
                 <input id="fileImg" type="file" accept="image/*,.pdf,application/pdf" multiple hidden>
                 <p class="hint">Cada imagen es una «pantalla». La primera es la principal; las demás se alcanzan con zonas interactivas.</p>
                 <ul id="screenList"></ul>
@@ -78,7 +83,7 @@
                     <span class="spacer"></span>
                     <button id="pvClose">Cerrar ✕</button>
                 </div>
-                <iframe id="pvFrame" title="Vista previa"></iframe>
+                <iframe id="pvFrame" title="Vista previa" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
             </div>
         </div>
 
@@ -109,7 +114,7 @@
                             <button data-add="note">+ Destacado</button>
                         </div>
                         <input id="peFile" type="file" accept="image/*" multiple hidden>
-                        <p class="hint"><b>Formato del texto:</b> **negritas**, *cursivas*, [texto del enlace](https://…). Las líneas que empiezan con «- » forman una lista y las que empiezan con «1. », una lista numerada. Deja una línea en blanco entre párrafos. También puedes arrastrar imágenes a esta ventana.</p>
+                        <p class="hint"><b>Formato del texto:</b> **negritas**, *cursivas*. Las líneas que empiezan con «- » forman una lista y las que empiezan con «1. », una lista numerada. Deja una línea en blanco entre párrafos. También puedes arrastrar imágenes a esta ventana.</p>
                     </div>
                     <div class="pe-prev"><p class="hint" style="margin-top:0">Vista previa (así lo verá el estudiante):</p><div class="itv" id="pePrev"></div></div>
                 </div>

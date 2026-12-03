@@ -5,11 +5,10 @@ function itvEsc(s){
         return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
 }
-/* Markdown mínimo y seguro: **negrita**, *cursiva*, [texto](url), listas «- » y «1. », párrafos. */
+/* Markdown mínimo y seguro: **negrita**, *cursiva*, listas «- » y «1. », párrafos. */
 function itvMd(src){
     function inl(s){
         s=itvEsc(s);
-        s=s.replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
         s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
         s=s.replace(/\*([^*\s][^*]*)\*/g,'<em>$1</em>');
         return s;
@@ -199,12 +198,11 @@ function itvRuntime(DATA){
         if(p.action==='goto'){ go(indexOfScreen(p.target)); }
         else if(p.action==='popup'){ openPopup(p,b); }
         else if(p.action==='float'){ toggleFloat(p,+b.getAttribute('data-i')); }
-        else if(p.action==='link'&&p.url){ window.open(p.url,'_blank','noopener'); }
         else if(p.action==='close'){
             // Oculta el contenedor localmente y notifica a Moodle (si está dentro de un iframe)
             root.style.display = 'none';
             try {
-                window.parent.postMessage('close-interactive', '*');
+                window.parent.postMessage('close-interactive', (function(){ try { var o = new URL(document.referrer).origin; return o === 'null' ? '*' : o; } catch(e){ return '*'; } })());
             } catch(err){}
         }
     });
